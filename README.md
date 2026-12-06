@@ -1,40 +1,50 @@
-# MAIA Medical Imaging Mini-Project
+# Chest X-ray Image Classification: Normal vs Pneumonia
 
-## Project title
-**Chest X-ray Image Classification: Normal vs Pneumonia Using Transfer Learning**
+*MAIA Medical Imaging Mini-Project | Educational Research Prototype*
 
-## Objective
-Build an educational binary image-classification baseline using a public pediatric chest X-ray dataset and a ResNet18 model.
+This repository contains a reproducible baseline workflow for binary chest X-ray classification (**Normal** vs. **Pneumonia**) using an ImageNet-pretrained **ResNet18** model in PyTorch on the [mus2026/chest-xray-pneumonia](https://huggingface.co/datasets/mus2026/chest-xray-pneumonia) dataset.
 
-## Dataset
-- Hugging Face dataset: https://huggingface.co/datasets/mus2026/chest-xray-pneumonia
-- Dataset card describes 5,863 pediatric chest X-ray images in Normal/Pneumonia categories.
-- Original dataset citation: Kermany, D., Zhang, K., & Goldbaum, M. (2018). *Labeled Optical Coherence Tomography (OCT) and Chest X-Ray Images for Classification*. Mendeley Data, V2. https://doi.org/10.17632/rscbjbr9sj.2
+> **Disclaimer:** This project is an educational and portfolio prototype only. It is **not** a clinically validated diagnostic tool and must not be used for medical diagnosis, screening, or treatment decisions.
 
-## Tools
-Python, PyTorch, torchvision, Hugging Face Datasets, scikit-learn, Matplotlib, Seaborn, Google Colab.
+---
 
-## Method
-1. Load and inspect the dataset and class labels.
-2. Resize and normalize images.
-3. Train an ImageNet-pretrained ResNet18 classifier.
-4. Select the best checkpoint using validation loss.
-5. Evaluate on the held-out test split.
-6. Report accuracy, precision, recall/sensitivity, F1-score, ROC-AUC, and confusion matrix.
+## Dataset & Preprocessing
 
-## How to run
-1. Open the `.ipynb` notebook in Google Colab.
-2. Select **Runtime → Change runtime type → T4 GPU** (if available).
-3. Run cells from top to bottom.
-4. Save/download the `outputs` folder after training.
+- **Dataset:** `mus2026/chest-xray-pneumonia` (5,863 pediatric chest X-ray images across `NORMAL` [0] and `PNEUMONIA` [1] classes, originally based on Kermany et al.).
+- **Split Sizes:**
+  - **Train:** 5,216 images
+  - **Validation:** 16 images
+  - **Test:** 624 images
+- **Preprocessing & Augmentation:**
+  - Converted images to RGB and resized to `224 x 224`.
+  - Applied `RandomRotation(5)` on the training set.
+  - Normalized using ImageNet mean `[0.485, 0.456, 0.406]` and std `[0.229, 0.224, 0.225]`.
+  - Used class-weighted `CrossEntropyLoss` and `AdamW` (`lr=1e-4`, `weight_decay=1e-4`) for 5 epochs on GPU (`T4`), selecting the checkpoint with the lowest validation loss (`0.0780` at epoch 2).
 
-## Limitations and responsible use
-This is an educational portfolio project, not a clinical diagnostic system. The dataset is pediatric and comes from a specific clinical setting. It may not generalise to adults, other hospitals, scanners, or populations. Do not use predictions for patient care. A clinical study would require independent external validation, patient-level split checks, calibration, bias analysis, and expert review.
+---
 
-## Project status
-**Starter package prepared; model training and result generation must be completed by running the notebook.** Do not claim any metrics or completed experiments until you have run it successfully.
+## Evaluation Results (Held-Out Test Split, n = 624)
 
-## Suggested CV / motivation-letter wording (use only after running the project)
-"Developed an educational chest X-ray image-classification project using Python and PyTorch. Applied image preprocessing and transfer learning with ResNet18 to distinguish Normal and Pneumonia images, and evaluated performance using precision, recall, F1-score, ROC-AUC, and a confusion matrix."
+- **Test Accuracy:** `0.8526` (85.26%)
+- **ROC-AUC:** `0.9623`
+- **Pneumonia (Class 1):** Precision `0.81`, Recall / Sensitivity `0.99` (`0.9949`), F1-score `0.89` (`0.8940`)
+- **Normal (Class 0):** Precision `0.99`, Recall `0.62`, F1-score `0.76`
 
-Replace this wording with the actual work completed and verified results. If you only run part of the notebook, describe only that part.
+| Class | Precision | Recall | F1-Score | Support |
+| :--- | :---: | :---: | :---: | :---: |
+| **Normal** | 0.99 | 0.62 | 0.76 | 234 |
+| **Pneumonia** | 0.81 | 0.99 | 0.89 | 390 |
+| **Macro Avg** | 0.90 | 0.81 | 0.83 | 624 |
+| **Weighted Avg** | 0.88 | 0.85 | 0.84 | 624 |
+
+### Plots & Visual Outputs
+
+Visualizations (test-set confusion matrix and training/validation loss curves) are generated in **Section 8** of [MAIA_Chest_Xray_Pneumonia_Classification.ipynb](./MAIA_Chest_Xray_Pneumonia_Classification.ipynb), and metrics/checkpoint artifacts (`test_metrics.json`, `training_history.json`, `resnet18_chest_xray.pth`) are saved in **Section 9**.
+
+---
+
+## Key Interpretation & Limitations
+
+- **High Sensitivity, Lower Normal Recall:** The model achieves strong ranking (`ROC-AUC = 0.9623`) and catches nearly all Pneumonia cases (`recall = 0.9949`), but Normal recall is `0.62`, meaning a notable share of Normal chest X-rays are predicted as Pneumonia (false positives).
+- **Small Validation Split:** The provided validation split contains only 16 images, which makes validation loss/accuracy noisy across epochs.
+- **Domain & Generalizability Limits:** The dataset consists of pediatric images from a single clinical setting and may not generalize to adult populations, other hospitals, scanners, or populations. Future work should verify patient-level splits, evaluate on external datasets, calibrate probabilities, and include interpretability/expert review.
